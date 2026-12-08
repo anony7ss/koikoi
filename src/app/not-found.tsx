@@ -1,13 +1,16 @@
+"use client";
 import { TransitionLink } from "@/providers/transition-provider";
-import { Hanko } from "@/components/art";
+import { useLocale } from "@/providers/locale-provider";
+import { KaisoMark } from "@/components/art";
 
 export default function NotFound() {
+  const { t } = useLocale();
   return (
     <section className="page-shell not-found" data-nav="dark" data-theme-color="#FFFFFF">
-      <Hanko className="nf-hanko" label={["迷", "子", "札", "無"]} />
-      <h1 className="page-title">Carta fora do baralho</h1>
-      <p className="page-lead">Essa página não existe, mas a próxima rodada está logo ali.</p>
-      <TransitionLink href="/" className="pill pill-shu pill-big">Voltar para o início</TransitionLink>
+      <KaisoMark className="nf-crest" showWord />
+      <h1 className="page-title">{t.notFound.title}</h1>
+      <p className="page-lead">{t.notFound.lead}</p>
+      <TransitionLink href="/" className="pill pill-shu pill-big">{t.notFound.cta}</TransitionLink>
     </section>
   );
 }

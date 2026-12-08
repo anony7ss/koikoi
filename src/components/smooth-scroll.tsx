@@ -2,6 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { gsap, ScrollTrigger, SplitText, isTouchDevice, setLenis } from "@/lib/gsap";
+import { useLocale } from "@/providers/locale-provider";
 import { onReady } from "./motion-pref";
 
 /**
@@ -15,6 +16,7 @@ import { onReady } from "./motion-pref";
  */
 export function SmoothScroll({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { locale } = useLocale();
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -157,7 +159,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener("load", refresh);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("load", refresh); ctx?.revert(); };
-  }, [pathname]);
+  }, [pathname, locale]);
 
-  return <>{children}</>;
+  return <div key={locale} className="locale-stage">{children}</div>;
 }

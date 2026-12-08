@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { gsap, motionAllowed } from "@/lib/gsap";
 
-export type CartLine = { key: string; name: string; price: number; qty: number; image: string; detail?: string };
+export type CartLine = { key: string; name: string; price: number; qty: number; image?: string; detail?: string };
 type AddInput = Omit<CartLine, "qty"> & { qty?: number };
 
 type CartCtx = {
@@ -20,8 +20,8 @@ type CartCtx = {
 const Ctx = createContext<CartCtx | null>(null);
 const STORAGE = "koi:cart:v1";
 
-/** Faz uma cópia da imagem voar em arco até a sacola. */
-function flyToCart(source: HTMLElement | null | undefined, image: string) {
+/** Faz uma cópia da imagem (ou ponto vermelho quando sem foto) voar em arco até a sacola. */
+function flyToCart(source: HTMLElement | null | undefined, image?: string) {
   const target = document.getElementById("cart-button");
   if (!target) return;
   const bump = () => {
@@ -30,22 +30,43 @@ function flyToCart(source: HTMLElement | null | undefined, image: string) {
   if (!source || !motionAllowed()) { bump(); return; }
   const from = source.getBoundingClientRect();
   const to = target.getBoundingClientRect();
-  const size = Math.min(160, Math.max(70, from.width * 0.6));
-  const ghost = document.createElement("img");
-  ghost.src = image;
-  ghost.alt = "";
-  ghost.className = "fly-ghost";
-  Object.assign(ghost.style, { width: `${size}px`, height: `${size}px`, left: `${from.left + from.width / 2 - size / 2}px`, top: `${from.top + from.height / 2 - size / 2}px` });
+
+  let ghost: HTMLElement;
+  if (image) {
+    const size = Math.min(160, Math.max(70, from.width * 0.6));
+    const img = document.createElement("img");
+    img.src = image;
+    img.alt = "";
+    img.className = "fly-ghost";
+    Object.assign(img.style, {
+      width: `${size}px`,
+      height: `${size}px`,
+      left: `${from.left + from.width / 2 - size / 2}px`,
+      top: `${from.top + from.height / 2 - size / 2}px`,
+    });
+    ghost = img;
+  } else {
+    const dot = document.createElement("div");
+    dot.className = "fly-ghost fly-ghost-dot";
+    Object.assign(dot.style, {
+      width: "18px",
+      height: "18px",
+      left: `${from.left + from.width / 2 - 9}px`,
+      top: `${from.top + from.height / 2 - 9}px`,
+    });
+    ghost = dot;
+  }
+
   document.body.appendChild(ghost);
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
   gsap.timeline({ onComplete: () => { ghost.remove(); bump(); } })
     .to(ghost, {
-      duration: 0.85,
+      duration: 0.75,
       ease: "power2.in",
-      motionPath: { path: [{ x: 0, y: 0 }, { x: dx * 0.35, y: Math.min(dy, 0) - 220 }, { x: dx, y: dy }], curviness: 1.4 },
-      rotation: 380,
-      scale: 0.22,
+      motionPath: { path: [{ x: 0, y: 0 }, { x: dx * 0.35, y: Math.min(dy, 0) - 180 }, { x: dx, y: dy }], curviness: 1.4 },
+      rotation: image ? 380 : 0,
+      scale: image ? 0.22 : 0.6,
     })
     .to(ghost, { opacity: 0, duration: 0.12 }, "-=0.12");
 }

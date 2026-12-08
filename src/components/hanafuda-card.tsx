@@ -3,14 +3,19 @@ import { useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { money, plateColors, type Product } from "@/data/menu";
 import { useCart } from "@/providers/cart-provider";
-import { FlipIcon, PlusIcon } from "./art";
+import { useLocale } from "@/providers/locale-provider";
+import { FlipIcon, KaisoMark, PlusIcon } from "./art";
+import { KaisoText } from "./kaiso-word";
 
 /** Carta minimalista com flip 3D para ingredientes e adição animada ao pedido. */
-export function HanafudaCard({ product, className = "", style, priority = false }: { product: Product; className?: string; style?: CSSProperties; priority?: boolean }) {
+export function HanafudaCard({ product, className = "", style }: { product: Product; className?: string; style?: CSSProperties; priority?: boolean }) {
   const [flipped, setFlipped] = useState(false);
   const img = useRef<HTMLDivElement>(null);
   const { add } = useCart();
-  const addToCart = () => add({ key: product.id, name: product.name, price: product.price, image: product.image, detail: product.pieces }, img.current);
+  const { t } = useLocale();
+  const copy = t.products[product.id] ?? product;
+  const catLabel = t.menuPage.categories[product.category];
+  const addToCart = () => add({ key: product.id, name: copy.name, price: product.price, image: product.image, detail: copy.pieces }, img.current);
 
   return (
     <article
@@ -20,26 +25,30 @@ export function HanafudaCard({ product, className = "", style, priority = false 
       <div className="hcard-inner">
         <div className="hcard-face hcard-front">
           <div className="hcard-top">
-            <span className="hcard-cat">{product.category}</span>
-            {product.tag && <span className="hcard-tag">{product.tag}</span>}
+            <span className="hcard-cat">{catLabel}</span>
+            {copy.tag && <span className="hcard-tag">{copy.tag}</span>}
           </div>
           <div className="hcard-photo" ref={img}>
-            <Image src={product.image} alt={product.name} width={520} height={520} sizes="(max-width: 700px) 70vw, 300px" preload={priority} />
+            {product.image ? (
+              <Image src={product.image} alt={copy.name} width={520} height={520} loading="eager" sizes="(max-width: 700px) 70vw, 300px" />
+            ) : (
+              <KaisoMark className="hcard-mark" />
+            )}
           </div>
           <div className="hcard-label">
-            <h3>{product.name}</h3>
-            <p>{product.pieces} · <b>{money(product.price)}</b></p>
+            <h3>{copy.name}</h3>
+            <p>{copy.pieces} · <b>{money(product.price)}</b></p>
           </div>
         </div>
 
         <div className="hcard-face hcard-back">
           <div>
-            <span className="hcard-back-cat">{product.category}</span>
-            <h3>{product.name}</h3>
-            <p className="hcard-desc">{product.description}</p>
+            <span className="hcard-back-cat">{catLabel}</span>
+            <h3><KaisoText>{copy.name}</KaisoText></h3>
+            <p className="hcard-desc">{copy.description}</p>
           </div>
-          <ul>{product.ingredients.map((i) => <li key={i}>{i}</li>)}</ul>
-          <p className="hcard-price">{money(product.price)} <small>{product.pieces}</small></p>
+          <ul>{copy.ingredients.map((i) => <li key={i}>{i}</li>)}</ul>
+          <p className="hcard-price">{money(product.price)} <small>{copy.pieces}</small></p>
         </div>
       </div>
 
@@ -49,8 +58,7 @@ export function HanafudaCard({ product, className = "", style, priority = false 
           className="hcard-flip"
           onClick={() => setFlipped((v) => !v)}
           aria-pressed={flipped}
-          aria-label={flipped ? `Mostrar frente de ${product.name}` : `Ver ingredientes de ${product.name}`}
-          data-cursor="virar"
+          aria-label={`${flipped ? t.card.flipFront : t.card.flipBack}: ${copy.name}`}
         >
           <FlipIcon />
         </button>
@@ -58,10 +66,9 @@ export function HanafudaCard({ product, className = "", style, priority = false 
           type="button"
           className="hcard-add"
           onClick={addToCart}
-          data-cursor="pegar"
-          aria-label={`Adicionar ${product.name} ao pedido`}
+          aria-label={`${t.card.grab} ${copy.name}`}
         >
-          <PlusIcon /><span>Pegar</span>
+          <PlusIcon /><span>{t.card.grab}</span>
         </button>
       </div>
     </article>

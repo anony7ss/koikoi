@@ -51,6 +51,8 @@ export function ScrollProgress() {
     };
   }, [pathname]);
 
+  if (pathname === "/bio") return null;
+
   return (
     <div className="scroll-progress" aria-hidden="true">
       <div ref={bar} className="scroll-progress-bar" />

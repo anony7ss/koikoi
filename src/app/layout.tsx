@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { brand } from "@/config/brand";
 import { CartProvider } from "@/providers/cart-provider";
+import { LocaleProvider } from "@/providers/locale-provider";
 import { TransitionProvider } from "@/providers/transition-provider";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { Preloader } from "@/components/preloader";
 import { HashiCursor } from "@/components/cursor";
-import { ScrollProgress } from "@/components/scroll-progress";
 import ThemeColor from "@/components/theme-color";
 import { Navbar } from "@/components/nav";
 import { CartDrawer } from "@/components/cart-drawer";
@@ -48,19 +48,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="pt-BR" data-motion="full" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
       <body>
         <ThemeColor />
-        <ScrollProgress />
         <HashiCursor />
-        <CartProvider>
-          <TransitionProvider>
-            <SmoothScroll>
-              <Navbar />
-              <main id="main" tabIndex={-1}>{children}</main>
-              <Footer />
-            </SmoothScroll>
-            <CartDrawer />
-            <Preloader />
-          </TransitionProvider>
-        </CartProvider>
+        <LocaleProvider>
+          <CartProvider>
+            <TransitionProvider>
+              <SmoothScroll>
+                <Navbar />
+                <main id="main" tabIndex={-1}>{children}</main>
+                <Footer />
+              </SmoothScroll>
+              <CartDrawer />
+              <Preloader />
+            </TransitionProvider>
+          </CartProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

@@ -1,38 +1,35 @@
+"use client";
 import { TransitionLink } from "@/providers/transition-provider";
+import { useLocale } from "@/providers/locale-provider";
 
-type LegalSection = {
-  title: string;
-  body: string[];
+type DocKey = "terms" | "privacy" | "cookies";
+
+const PATHS: Record<DocKey, "/termos" | "/privacidade" | "/cookies"> = {
+  terms: "/termos",
+  privacy: "/privacidade",
+  cookies: "/cookies",
 };
 
-const TABS = [
-  { href: "/termos", label: "Termos de uso" },
-  { href: "/privacidade", label: "Privacidade" },
-  { href: "/cookies", label: "Cookies" },
-];
+export function LegalPage({ doc }: { doc: DocKey }) {
+  const { t } = useLocale();
+  const data = t.legal[doc];
+  const current = PATHS[doc];
 
-export function LegalPage({
-  current,
-  title,
-  accent,
-  lead,
-  sections,
-}: {
-  current: "/termos" | "/privacidade" | "/cookies";
-  title: string;
-  accent: string;
-  lead: string;
-  sections: LegalSection[];
-}) {
+  const tabs: { href: "/termos" | "/privacidade" | "/cookies"; label: string }[] = [
+    { href: "/termos", label: t.legal.tabs.terms },
+    { href: "/privacidade", label: t.legal.tabs.privacy },
+    { href: "/cookies", label: t.legal.tabs.cookies },
+  ];
+
   return (
     <article className="page-shell" data-nav="dark" data-theme-color="#FFFFFF">
       <header className="page-head">
         <h1 className="page-title" data-split>
-          {title} <em>{accent}</em>
+          {data.title} <em>{data.accent}</em>
         </h1>
-        <p className="page-lead">{lead}</p>
-        <nav className="legal-tabs" aria-label="Documentos legais">
-          {TABS.map((tab) => (
+        <p className="page-lead">{data.lead}</p>
+        <nav className="legal-tabs" aria-label="Legal">
+          {tabs.map((tab) => (
             <TransitionLink
               key={tab.href}
               href={tab.href}
@@ -46,7 +43,7 @@ export function LegalPage({
       </header>
 
       <div className="legal-grid">
-        {sections.map((section) => (
+        {data.sections.map((section) => (
           <section key={section.title} className="legal-item" data-reveal>
             <h2>{section.title}</h2>
             {section.body.map((paragraph, i) => (
@@ -57,8 +54,8 @@ export function LegalPage({
       </div>
 
       <p className="legal-foot">
-        Precisa falar com a equipe? Acesse a página de{" "}
-        <TransitionLink href="/contato" className="text-link">contato</TransitionLink>.
+        {t.legal.footPrefix}{" "}
+        <TransitionLink href="/contato" className="text-link">{t.legal.footLink}</TransitionLink>.
       </p>
     </article>
   );

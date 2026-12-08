@@ -15,7 +15,7 @@ function getThemeColorAtY(sections: HTMLElement[], probeY: number, fallback: str
   return fallback;
 }
 
-const LIGHT_THEMES = new Set(["#FAF6EE", "#F1EAE0", "#FFFFFF"]);
+const LIGHT_THEMES = new Set(["#FFFFFF", "#F5F5F4", "#FAF6EE"]);
 
 function isLightBg(color: string) {
   return LIGHT_THEMES.has(color.toUpperCase());
@@ -72,7 +72,7 @@ export default function ThemeColor() {
         }
         meta.setAttribute("content", topColor);
         if (topEdgeRef.current) topEdgeRef.current.style.backgroundColor = topColor;
-        const barColor = isLightBg(topColor) ? "#11100E" : "#FAF6EE";
+        const barColor = isLightBg(topColor) ? "#11100E" : "#FFFFFF";
         document.documentElement.style.setProperty("--progress-color", barColor);
       }
 
@@ -87,7 +87,7 @@ export default function ThemeColor() {
         document.body.style.backgroundColor = pageBg;
         const light = isLightBg(pageBg);
         document.documentElement.style.setProperty("--sb-track", pageBg);
-        document.documentElement.style.setProperty("--sb-thumb", light ? "#11100E" : "#FAF6EE");
+        document.documentElement.style.setProperty("--sb-thumb", light ? "#11100E" : "#FFFFFF");
       }
     };
 
@@ -108,9 +108,11 @@ export default function ThemeColor() {
     const ro = new ResizeObserver(onResize);
     ro.observe(document.body);
 
+    const onLang = () => requestAnimationFrame(onResize);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("koi:route-in", onResize);
+    window.addEventListener("kaiso:lang", onLang);
     window.visualViewport?.addEventListener("resize", onResize, { passive: true });
     window.visualViewport?.addEventListener("scroll", scheduleUpdate, { passive: true });
 
@@ -122,6 +124,7 @@ export default function ThemeColor() {
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("koi:route-in", onResize);
+      window.removeEventListener("kaiso:lang", onLang);
       window.visualViewport?.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
     };

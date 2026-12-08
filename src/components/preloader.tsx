@@ -1,17 +1,30 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { gsap } from "@/lib/gsap";
+import { translations, type Locale } from "@/i18n/translations";
+import { MacronO } from "./kaiso-word";
 
-const REEL = [
-  { src: "/images/sushi/nigiri-salmao.webp", label: "Preparando o shari" },
-  { src: "/images/sushi/nigiri-atum.webp", label: "Afiando a yanagiba" },
-  { src: "/images/sushi/gunkan-ikura.webp", label: "Montando os pratos" },
-  { src: "/images/sushi/uramaki-philadelphia.webp", label: "Enrolando na hora" },
-  { src: "/images/sushi/hot-roll.webp", label: "Servindo a rodada" },
+const IMAGES = [
+  "/images/sushi/nigiri-salmao.webp",
+  "/images/sushi/nigiri-atum.webp",
+  "/images/sushi/gunkan-ikura.webp",
+  "/images/sushi/uramaki-philadelphia.webp",
+  "/images/sushi/hot-roll.webp",
 ];
 
+function savedLabels(): string[] {
+  try {
+    const saved = localStorage.getItem("kaiso:lang:v1") as Locale | null;
+    if (saved && translations[saved]) return translations[saved].preloader;
+  } catch {}
+  return translations.pt.preloader;
+}
+
 export function Preloader() {
+  const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
+  const skip = pathname === "/bio";
 
   useEffect(() => {
     const el = root.current;
@@ -19,10 +32,11 @@ export function Preloader() {
       document.documentElement.dataset.preloader = "done";
       window.dispatchEvent(new Event("koi:ready"));
     };
-    if (!el) return finish();
+    if (skip || !el) return finish();
 
     window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: true }));
 
+    const labels = savedLabels();
     const pctEl = el.querySelector<HTMLElement>(".pre-pct");
     const stepEl = el.querySelector<HTMLElement>(".pre-step");
     const pieces = Array.from(el.querySelectorAll<HTMLElement>(".pre-piece"));
@@ -35,7 +49,7 @@ export function Preloader() {
         gsap.to(pieces[lastIdx], { y: -26, scale: 0.72, opacity: 0, rotation: 10, duration: 0.22, ease: "power2.in", overwrite: true });
       }
       lastIdx = idx;
-      if (stepEl) stepEl.textContent = REEL[idx].label;
+      if (stepEl) stepEl.textContent = labels[idx] ?? labels[0];
       gsap.fromTo(
         pieces[idx],
         { y: 34, scale: 0.72, opacity: 0, rotation: -12 },
@@ -63,7 +77,7 @@ export function Preloader() {
           onUpdate: () => {
             const v = Math.round(state.v);
             if (pctEl) pctEl.textContent = `${String(v).padStart(2, "0")}%`;
-            const idx = Math.min(REEL.length - 1, Math.floor((state.v / 100) * REEL.length));
+            const idx = Math.min(IMAGES.length - 1, Math.floor((state.v / 100) * IMAGES.length));
             showPiece(idx);
           },
         },
@@ -79,7 +93,9 @@ export function Preloader() {
       .to(".pre-bot", { yPercent: 102, duration: 0.85, ease: "power4.inOut" }, "<");
 
     return () => { tl.kill(); };
-  }, []);
+  }, [skip]);
+
+  if (skip) return null;
 
   return (
     <div ref={root} className="preloader" aria-hidden="true">
@@ -90,20 +106,18 @@ export function Preloader() {
       <div className="pre-center">
         <div className="pre-reel">
           <div className="pre-orb" />
-          {REEL.map((item, i) => (
+          {IMAGES.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={item.src} src={item.src} alt="" className="pre-piece" loading="eager" decoding="sync" data-idx={i} />
+            <img key={src} src={src} alt="" width={220} height={220} className="pre-piece" loading="eager" decoding="sync" data-idx={i} />
           ))}
         </div>
         <div className="pre-brand-word">
-          {"KOI KOI".split("").map((ch, i) => (
-            <span key={i}>{ch === " " ? "\u00A0" : ch}</span>
-          ))}
+          <span>K</span><span>A</span><span>I</span><span>S</span><span><MacronO /></span>
         </div>
       </div>
 
       <div className="pre-hud">
-        <span className="pre-step">{REEL[0].label}</span>
+        <span className="pre-step">{translations.pt.preloader[0]}</span>
         <span className="pre-pct">00%</span>
         <div className="pre-bar"><i className="pre-bar-fill" /></div>
       </div>

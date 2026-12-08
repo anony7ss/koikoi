@@ -4,8 +4,11 @@ import { usePathname } from "next/navigation";
 import { brand, navigation } from "@/config/brand";
 import { TransitionLink } from "@/providers/transition-provider";
 import { useCart } from "@/providers/cart-provider";
+import { useLocale } from "@/providers/locale-provider";
 import { gsap, motionAllowed } from "@/lib/gsap";
 import { BagIcon, Logo } from "./art";
+import { KaisoText } from "./kaiso-word";
+import { LangSwitcher } from "./lang-switcher";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -14,6 +17,14 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const { count, setOpen: setCart } = useCart();
+  const { t } = useLocale();
+  const navLabels: Record<string, string> = {
+    "/": t.nav.home,
+    "/cardapio": t.nav.menu,
+    "/rodada": t.nav.builder,
+    "/sobre": t.nav.about,
+    "/contato": t.nav.contact,
+  };
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -92,6 +103,8 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  if (pathname === "/bio") return null;
+
   return (
     <>
       <header className={`nav nav-${open ? "light" : tone}${hidden && !open ? " nav-hidden" : ""}`}>
@@ -99,31 +112,33 @@ export function Navbar() {
           <Logo />
         </TransitionLink>
         <nav className="nav-actions" aria-label="Principal">
-          <TransitionLink href="/cardapio" className="pill pill-shu nav-desktop" onClick={() => setOpen(false)}>Cardápio</TransitionLink>
+          <LangSwitcher variant="nav" />
+          <TransitionLink href="/cardapio" className="pill pill-shu nav-desktop" onClick={() => setOpen(false)}>{t.nav.menu}</TransitionLink>
           <button className="pill pill-ink menu-btn" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)}>
-            <span>{open ? "Fechar" : "Menu"}</span>
+            <span>{open ? t.nav.close : t.nav.openMenu}</span>
             <span className={`menu-burger${open ? " is-open" : ""}`} aria-hidden="true"><i /><i /></span>
           </button>
         </nav>
       </header>
 
-      <button id="cart-button" className="cart-fab" onClick={() => setCart(true)} aria-label={`Abrir pedido, ${count} itens`} data-cursor="pedido">
+      <button id="cart-button" className="cart-fab" onClick={() => setCart(true)} aria-label={`${t.nav.cartLabel}, ${count}`} data-cursor={t.cart.title.toLowerCase()}>
         <BagIcon />
         <span className="cart-count" key={count}>{count}</span>
       </button>
 
-      <div ref={menu} id="site-menu" className="menu" style={{ visibility: "hidden" }} role="dialog" aria-modal="true" aria-label="Menu" aria-hidden={!open}>
+      <div ref={menu} id="site-menu" className="menu" style={{ visibility: "hidden" }} role="dialog" aria-modal="true" aria-label={t.nav.openMenu} aria-hidden={!open}>
         <div className="menu-sun" aria-hidden="true" />
         <nav className="menu-links" aria-label="Todas as páginas">
           {navigation.map((item) => (
             <TransitionLink key={item.href} href={item.href} className="menu-link" aria-current={pathname === item.href ? "page" : undefined} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
-              <span className="menu-link-mask"><span className="menu-link-text">{item.label}</span></span>
+              <span className="menu-link-mask"><span className="menu-link-text"><KaisoText>{navLabels[item.href] ?? item.label}</KaisoText></span></span>
             </TransitionLink>
           ))}
         </nav>
         <div className="menu-foot">
-          <p>{brand.hours}</p>
-          <p>KOI KOI · sushi por rodadas</p>
+          <LangSwitcher variant="menu" />
+          <p>{t.nav.hours}</p>
+          <p>{t.nav.tagline}</p>
         </div>
       </div>
     </>

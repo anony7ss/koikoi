@@ -1,5 +1,7 @@
 import { useId, type SVGProps } from "react";
-import type { Suit } from "@/data/menu";
+import { MacronO } from "./kaiso-word";
+
+export type Suit = "sakura" | "matsu" | "momiji" | "tsuki" | "nami" | "kiku";
 
 /** Carimbo hanko com borda irregular (filtro de turbulência). */
 export function Hanko({ className, label = ["こ", "い", "こ", "い"], ...rest }: { className?: string; label?: string[] } & SVGProps<SVGSVGElement>) {
@@ -26,11 +28,77 @@ export function Hanko({ className, label = ["こ", "い", "こ", "い"], ...rest
   );
 }
 
+/** Ícone puro em código SVG: sol vermelhão nascendo atrás do pico curvo do Monte Fuji. */
+export function KaisoPeak({ className }: { className?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 180 68" className={className} aria-hidden="true">
+      <defs>
+        <mask id={`peak-${id}`}>
+          <rect width="180" height="68" fill="#fff" />
+          <path d="M 6 64 Q 64 52 90 22 Q 116 52 174 64 L 174 68 L 6 68 Z" fill="#000" />
+        </mask>
+      </defs>
+      <circle cx="90" cy="24" r="22" fill="var(--shu)" mask={`url(#peak-${id})`} />
+      <path
+        d="M 8 60 C 44 54 71 42 90 19 C 109 42 136 54 172 60 C 174 60.5 174 62.5 171 62.6 C 134 58 107 47 90 25 C 73 47 46 58 9 62.6 C 6 62.5 6 60.5 8 60 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Emblema circular completo em código SVG (círculo ensō + sol + Monte Fuji + KAISŌ). */
+export function KaisoMark({ className, showWord = false }: { className?: string; showWord?: boolean }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 160 160" className={className} aria-hidden="true">
+      <defs>
+        <mask id={`enso-peak-${id}`}>
+          <rect width="160" height="160" fill="#fff" />
+          <path d="M 24 94 Q 62 84 80 60 Q 98 84 136 94 L 136 120 L 24 120 Z" fill="#000" />
+        </mask>
+      </defs>
+      {/* Traço circular ensō orgânico */}
+      <path
+        d="M 82 14 C 122 14 148 44 146 84 C 144 123 114 149 75 147 C 37 145 12 114 15 76 C 18 42 43 18 76 15 C 48 21 24 45 22 77 C 20 111 44 138 77 140 C 111 142 138 117 140 83 C 142 48 118 20 82 14 Z"
+        fill="currentColor"
+      />
+      <circle cx="34" cy="130" r="4.5" fill="currentColor" />
+      <circle cx="26" cy="120" r="2" fill="currentColor" />
+      <circle cx="106" cy="12" r="2.2" fill="currentColor" />
+
+      {/* Sol vermelhão recortado atrás do pico */}
+      <circle cx="80" cy="60" r="19" fill="var(--shu)" mask={`url(#enso-peak-${id})`} />
+      {/* Pico curvo do Monte Fuji */}
+      <path
+        d="M 30 92 C 52 88 68 78 80 59 C 92 78 108 88 130 92 C 132 92.4 132 94.2 130 94.5 C 107 91 90 81 80 64 C 70 81 53 91 30 94.5 C 28 94.2 28 92.4 30 92 Z"
+        fill="currentColor"
+      />
+      {showWord && (
+        <g fill="currentColor">
+          <text
+            x="80"
+            y="119"
+            textAnchor="middle"
+            fontFamily="var(--font-display), sans-serif"
+            fontSize="19"
+            letterSpacing="1"
+          >
+            KAISO
+          </text>
+          <rect x="100" y="99" width="12" height="2.6" rx="1.2" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={`logo ${className ?? ""}`}>
-      <span className="logo-dot" aria-hidden="true" />
-      <span className="logo-type">KOI KOI</span>
+      <KaisoPeak className="logo-peak" />
+      <span className="logo-type">KAIS<MacronO /></span>
     </span>
   );
 }

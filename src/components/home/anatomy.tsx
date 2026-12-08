@@ -2,16 +2,13 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { gsap, isTouchDevice, useGSAP } from "@/lib/gsap";
+import { useLocale } from "@/providers/locale-provider";
 
-const CALLOUTS = [
-  { title: "Gergelim tostado", text: "Branco e preto, passado na frigideira seca antes de envolver o arroz.", pos: "c1" },
-  { title: "Shari morno", text: "Arroz japonês temperado no vinagre de arroz na temperatura ideal.", pos: "c2" },
-  { title: "Nori crocante", text: "Alga tostada em folha inteira que preserva o estalo até a mordida.", pos: "c3" },
-  { title: "Corte de salmão", text: "Lombo alto fatiado na yanagiba na hora, ao lado de cream cheese cremoso.", pos: "c4" },
-];
+const POS = ["c1", "c2", "c3", "c4"] as const;
 
 export function Anatomy() {
   const root = useRef<HTMLElement>(null);
+  const { t } = useLocale();
 
   useGSAP(() => {
     const q = gsap.utils.selector(root);
@@ -32,7 +29,7 @@ export function Anatomy() {
   return (
     <section ref={root} className="anatomy" data-nav="light" data-theme-color="#11100E">
       <div className="anatomy-head">
-        <h2 className="sec-title" data-split>Quatro camadas, <em>zero atalho.</em></h2>
+        <h2 className="sec-title" data-split>{t.anatomy.titleA} <em>{t.anatomy.titleEm}</em></h2>
       </div>
 
       <div className="anatomy-grid">
@@ -42,12 +39,12 @@ export function Anatomy() {
             <circle className="ana-ring" cx="250" cy="250" r="186" />
           </svg>
           <div className="ana-roll">
-            <Image src="/images/sushi/uramaki-philadelphia.webp" alt="Uramaki Philadelphia em detalhe" width={680} height={680} sizes="(max-width: 700px) 78vw, 400px" />
+            <Image src="/images/sushi/uramaki-philadelphia.webp" alt="Uramaki Philadelphia" width={680} height={680} loading="eager" sizes="(max-width: 700px) 78vw, 400px" />
           </div>
         </div>
 
-        {CALLOUTS.map((c) => (
-          <article key={c.pos} className={`ana-card ${c.pos}`}>
+        {t.anatomy.layers.map((c, i) => (
+          <article key={POS[i]} className={`ana-card ${POS[i]}`}>
             <h3>{c.title}</h3>
             <p>{c.text}</p>
           </article>

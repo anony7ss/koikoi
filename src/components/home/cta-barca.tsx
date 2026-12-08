@@ -13,7 +13,7 @@ export function CtaBarca() {
   const imgRef = useRef<HTMLDivElement>(null);
   const motion = useMotionEnabled();
   const { add } = useCart();
-  const barca = productById("barca-koikoi")!;
+  const barca = productById("combinado-kaiso-lovers")!;
 
   useGSAP(() => {
     if (!motion) return;
@@ -48,7 +48,7 @@ export function CtaBarca() {
       </div>
 
       <div ref={imgRef} className="barca-art">
-        <Image src={barca.image} alt={barca.name} width={1014} height={648} sizes="(max-width: 800px) 96vw, 54vw" />
+        <Image src={barca.image ?? "/images/sushi/barca-koikoi.webp"} alt={barca.name} width={1014} height={648} loading="eager" sizes="(max-width: 800px) 96vw, 54vw" />
       </div>
     </section>
   );

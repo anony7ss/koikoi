@@ -3,7 +3,9 @@ import { useRef } from "react";
 import Image from "next/image";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { TransitionLink } from "@/providers/transition-provider";
+import { useLocale } from "@/providers/locale-provider";
 import { ArrowIcon } from "../art";
+import { MacronO } from "../kaiso-word";
 import { onReady } from "../motion-pref";
 
 const accents = [
@@ -13,6 +15,7 @@ const accents = [
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
+  const { t } = useLocale();
 
   useGSAP(() => {
     const q = gsap.utils.selector(root);
@@ -33,7 +36,8 @@ export function Hero() {
     const intro = gsap.timeline({ paused: true, defaults: { ease: "koi" }, onComplete: startLoops });
     intro
       .fromTo(q(".hero-sun"), { scale: 0.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.15, ease: "expo.out" })
-      .fromTo(q(".hero-main img"), { y: 95, scale: 0.76, rotation: -10, opacity: 0 }, { y: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.05 }, "-=0.85")
+      .fromTo(q(".hero-ch"), { yPercent: 115, rotation: (i) => (i % 2 ? 7 : -7), opacity: 0 }, { yPercent: 0, rotation: 0, opacity: 1, stagger: 0.045, duration: 0.85 }, "-=0.95")
+      .fromTo(q(".hero-main img"), { y: 95, scale: 0.76, rotation: -10, opacity: 0 }, { y: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.05 }, "-=0.8")
       .fromTo(q(".hero-acc"), { scale: 0.35, opacity: 0, y: 24 }, { scale: 1, opacity: 1, y: 0, stagger: 0.12, duration: 0.85, ease: "back.out(1.4)" }, "-=0.7")
       .fromTo(q(".hero-foot > *"), { y: 24, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.7 }, "-=0.5");
 
@@ -93,32 +97,39 @@ export function Hero() {
           <div className="hero-sun" />
         </div>
 
-        <h1 className="hero-title" aria-label="KOI KOI — sushi por rodadas">
-          <span className="hero-word hero-word-l" data-split aria-hidden="true">KOI</span>
-          <span className="hero-word hero-word-r" data-split aria-hidden="true">KOI</span>
+        <h1 className="hero-title" aria-label="Sushi Kaisō — sushi por rodadas">
+          <span className="hero-word hero-word-l" aria-hidden="true">
+            <span className="hero-ch">K</span>
+            <span className="hero-ch">A</span>
+            <span className="hero-ch">I</span>
+          </span>
+          <span className="hero-word hero-word-r" aria-hidden="true">
+            <span className="hero-ch">S</span>
+            <span className="hero-ch"><MacronO /></span>
+          </span>
         </h1>
 
         <div className="hero-main" data-depth="20">
-          <Image src="/images/sushi/nigiri-salmao.webp" alt="Nigiri de salmão" width={900} height={600} preload sizes="(max-width: 700px) 78vw, 38vw" />
+          <Image src="/images/sushi/nigiri-salmao.webp" alt="Nigiri de salmão" width={900} height={600} loading="eager" fetchPriority="high" sizes="(max-width: 700px) 78vw, 38vw" />
         </div>
 
         {accents.map((a) => (
           <div key={a.cls} className={`hero-acc ${a.cls}`} data-depth={a.depth}>
-            <Image src={a.src} alt={a.alt} width={360} height={360} sizes="(max-width: 700px) 22vw, 12vw" />
+            <Image src={a.src} alt={a.alt} width={360} height={360} loading="eager" sizes="(max-width: 700px) 22vw, 12vw" />
           </div>
         ))}
       </div>
 
       <div className="hero-foot">
         <p className="hero-lead">
-          Sushi por rodadas. <span>Peixe cortado na hora, arroz morno e a mesa sempre pedindo mais uma.</span>
+          {t.hero.leadBold} <span>{t.hero.leadRest}</span>
         </p>
         <div className="hero-ctas">
           <TransitionLink href="/cardapio" className="pill pill-shu pill-big">
-            Pedir agora <ArrowIcon />
+            {t.hero.orderNow} <ArrowIcon />
           </TransitionLink>
           <TransitionLink href="/rodada" className="pill pill-washi pill-big">
-            Monte sua rodada
+            {t.hero.buildRound}
           </TransitionLink>
         </div>
       </div>

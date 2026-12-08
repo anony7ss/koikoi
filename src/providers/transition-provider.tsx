@@ -3,26 +3,33 @@ import { createContext, useCallback, useContext, useEffect, useRef, type AnchorH
 import { usePathname, useRouter } from "next/navigation";
 import NextLink from "next/link";
 import { gsap, motionAllowed, scrollToTop } from "@/lib/gsap";
-import { navigation } from "@/config/brand";
+import { useLocale } from "@/providers/locale-provider";
 
 type Ctx = { navigate: (href: string) => void };
 const TransitionCtx = createContext<Ctx>({ navigate: () => {} });
 
-const EXTRA_ROUTES: Record<string, { label: string; jp: string }> = {
-  "/termos": { label: "Termos", jp: "約" },
-  "/privacidade": { label: "Privacidade", jp: "秘" },
-  "/cookies": { label: "Cookies", jp: "菓" },
-};
-
 export function TransitionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useLocale();
   const busy = useRef(false);
   const pending = useRef<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
-  const label = (href: string) =>
-    navigation.find((n) => n.href === href) ?? EXTRA_ROUTES[href] ?? { label: "KOI KOI", jp: "札" };
+  const label = (href: string) => {
+    const map: Record<string, string> = {
+      "/": t.nav.home,
+      "/cardapio": t.nav.menu,
+      "/rodada": t.nav.builder,
+      "/sobre": t.nav.about,
+      "/contato": t.nav.contact,
+      "/bio": "@sushikaiso",
+      "/termos": t.footer.terms,
+      "/privacidade": t.footer.privacy,
+      "/cookies": t.footer.cookies,
+    };
+    return { label: map[href] ?? "KAISŌ" };
+  };
 
   const open = useCallback(() => {
     const el = root.current;
@@ -62,7 +69,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     // segurança: nunca deixar a tela fechada
     window.setTimeout(() => { if (busy.current && pending.current) { pending.current = null; open(); } }, 4500);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, router, open]);
+  }, [pathname, router, open, t]);
 
   return (
     <TransitionCtx.Provider value={{ navigate }}>
@@ -72,7 +79,7 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
         <div className="shoji-door shoji-right"><i /></div>
         <div className="shoji-stamp">
           <span className="shoji-dot" />
-          <span className="shoji-label">KOI KOI</span>
+          <span className="shoji-label">KAISŌ</span>
         </div>
       </div>
     </TransitionCtx.Provider>

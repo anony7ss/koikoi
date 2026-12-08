@@ -2,23 +2,24 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useCart } from "@/providers/cart-provider";
+import { useLocale } from "@/providers/locale-provider";
 import { money } from "@/data/menu";
-import { brand, whatsappLink } from "@/config/brand";
+import { whatsappLink } from "@/config/brand";
 import { gsap, motionAllowed } from "@/lib/gsap";
-import { CloseIcon, Hanko, MinusIcon, PlusIcon } from "./art";
+import { CloseIcon, KaisoMark, MinusIcon, PlusIcon } from "./art";
 import { TransitionLink } from "@/providers/transition-provider";
 
 export function CartDrawer() {
   const { lines, open, setOpen, setQty, total, count, clear } = useCart();
+  const { t } = useLocale();
   const panel = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<"Delivery" | "Retirada">("Delivery");
+  const [mode, setMode] = useState<"delivery" | "pickup">("delivery");
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
 
   useEffect(() => {
     const el = panel.current;
-    if (!el) return;
-    if (!motionAllowed()) return;
+    if (!el || !motionAllowed()) return;
     if (open) {
       const card = el.querySelector(".drawer-card");
       const items = el.querySelectorAll(".drawer-line");
@@ -33,66 +34,86 @@ export function CartDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [setOpen]);
 
+  const modeLabel = mode === "delivery" ? t.cart.delivery : t.cart.pickup;
+
+  const lineName = (l: { key: string; name: string }) => t.products[l.key]?.name ?? l.name;
+  const lineDetail = (l: { key: string; detail?: string }) => t.products[l.key]?.pieces ?? l.detail;
+
   const message = [
-    `Olá, ${brand.name}! Quero fazer um pedido:`,
+    t.cart.waIntro,
     "",
-    ...lines.map((l) => `• ${l.qty}x ${l.name}${l.detail ? ` (${l.detail})` : ""} — ${money(l.qty * l.price)}`),
+    ...lines.map((l) => {
+      const det = lineDetail(l);
+      return `• ${l.qty}x ${lineName(l)}${det ? ` (${det})` : ""} — ${money(l.qty * l.price)}`;
+    }),
     "",
-    `Total: ${money(total)}`,
-    `Tipo: ${mode}`,
-    name ? `Nome: ${name}` : "",
-    mode === "Delivery" && address ? `Endereço: ${address}` : "",
+    `${t.cart.waTotal}: ${money(total)}`,
+    `${t.cart.waType}: ${modeLabel}`,
+    name ? `${t.cart.waName}: ${name}` : "",
+    mode === "delivery" && address ? `${t.cart.waAddress}: ${address}` : "",
   ].filter(Boolean).join("\n");
 
   return (
     <div ref={panel} className={`drawer${open ? " is-open" : ""}`} aria-hidden={!open}>
-      <button className="drawer-scrim" aria-label="Fechar pedido" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
-      <aside className="drawer-card" role="dialog" aria-modal="true" aria-label="Seu pedido">
+      <button className="drawer-scrim" aria-label={t.nav.close} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
+      <aside className="drawer-card" role="dialog" aria-modal="true" aria-label={t.cart.title}>
         <header className="drawer-head">
-          <h2>Pedido <em>({count})</em></h2>
-          <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Fechar"><CloseIcon /></button>
+          <h2>{t.cart.title} <em>({count})</em></h2>
+          <button className="icon-btn" onClick={() => setOpen(false)} aria-label={t.nav.close}><CloseIcon /></button>
         </header>
 
         {lines.length === 0 ? (
           <div className="drawer-empty">
-            <Hanko className="drawer-empty-hanko" label={["空", "", "", ""]} />
-            <p>Nenhuma carta na mesa ainda.</p>
-            <TransitionLink href="/cardapio" className="pill pill-shu" onClick={() => setOpen(false)}>Ver o cardápio</TransitionLink>
+            <KaisoMark className="drawer-empty-crest" showWord />
+            <p>{t.cart.empty}</p>
+            <TransitionLink href="/cardapio" className="pill pill-shu" onClick={() => setOpen(false)}>{t.cart.viewMenu}</TransitionLink>
           </div>
         ) : (
           <>
             <ul className="drawer-lines">
-              {lines.map((l) => (
-                <li key={l.key} className="drawer-line">
-                  <div className="drawer-thumb"><Image src={l.image} alt="" width={80} height={80} /></div>
-                  <div className="drawer-info">
-                    <strong>{l.name}</strong>
-                    {l.detail && <small>{l.detail}</small>}
-                    <span>{money(l.price * l.qty)}</span>
-                  </div>
-                  <div className="qty">
-                    <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`Remover um ${l.name}`}><MinusIcon /></button>
-                    <span aria-live="polite">{l.qty}</span>
-                    <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`Adicionar um ${l.name}`}><PlusIcon /></button>
-                  </div>
-                </li>
-              ))}
+              {lines.map((l) => {
+                const nameTxt = lineName(l);
+                const detTxt = lineDetail(l);
+                return (
+                  <li key={l.key} className="drawer-line">
+                    <div className="drawer-thumb">
+                      {l.image ? (
+                        <Image src={l.image} alt="" width={80} height={80} loading="eager" />
+                      ) : (
+                        <KaisoMark className="drawer-thumb-mark" />
+                      )}
+                    </div>
+                    <div className="drawer-info">
+                      <strong>{nameTxt}</strong>
+                      {detTxt && <small>{detTxt}</small>}
+                      <span>{money(l.price * l.qty)}</span>
+                    </div>
+                    <div className="qty">
+                      <button onClick={() => setQty(l.key, l.qty - 1)} aria-label={`- ${nameTxt}`}><MinusIcon /></button>
+                      <span aria-live="polite">{l.qty}</span>
+                      <button onClick={() => setQty(l.key, l.qty + 1)} aria-label={`+ ${nameTxt}`}><PlusIcon /></button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
             <div className="drawer-form">
-              <div className="seg" role="radiogroup" aria-label="Tipo de pedido">
-                {(["Delivery", "Retirada"] as const).map((m) => (
-                  <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? "is-on" : ""} onClick={() => setMode(m)}>{m}</button>
+              <div className="seg" role="radiogroup" aria-label={t.cart.waType}>
+                {(["delivery", "pickup"] as const).map((m) => (
+                  <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? "is-on" : ""} onClick={() => setMode(m)}>
+                    {m === "delivery" ? t.cart.delivery : t.cart.pickup}
+                  </button>
                 ))}
               </div>
-              <label className="field"><span>Seu nome</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-              {mode === "Delivery" && (
-                <label className="field"><span>Endereço de entrega</span><input value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" /></label>
+              <label className="field" htmlFor="cart-name"><span>{t.cart.name}</span><input id="cart-name" name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+              {mode === "delivery" && (
+                <label className="field" htmlFor="cart-address"><span>{t.cart.address}</span><input id="cart-address" name="address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" /></label>
               )}
             </div>
             <footer className="drawer-foot">
-              <div className="drawer-total"><span>Total</span><strong>{money(total)}</strong></div>
-              <a className="pill pill-shu pill-big" href={whatsappLink(message)} target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
-              <button className="text-btn" onClick={clear}>Limpar a mesa</button>
+              <div className="drawer-total"><span>{t.cart.total}</span><strong>{money(total)}</strong></div>
+              <a className="pill pill-shu pill-big" href={whatsappLink(message)} target="_blank" rel="noopener noreferrer">{t.cart.whatsapp}</a>
+              <button className="text-btn" onClick={clear}>{t.cart.clear}</button>
             </footer>
           </>
         )}
