@@ -18,7 +18,7 @@ export function AboutView() {
       </header>
 
       <div className="about-hero" data-clip>
-        <Image src="/images/editorial/arroz-macro.webp" alt="Shari & nori" width={1600} height={1066} loading="eager" sizes="96vw" />
+        <Image src="/images/editorial/arroz-macro.webp" alt="Shari & nori" width={1600} height={1066} loading="eager" decoding="async" sizes="96vw" />
       </div>
 
       <section className="rules-grid">
@@ -32,7 +32,7 @@ export function AboutView() {
 
       <div className="about-split">
         <figure className="about-tex" data-clip>
-          <Image src="/images/editorial/salmao-textura.webp" alt="Fresh salmon" width={900} height={900} loading="eager" sizes="(max-width: 800px) 94vw, 44vw" />
+          <Image src="/images/editorial/salmao-textura.webp" alt="Fresh salmon" width={900} height={900} loading="eager" decoding="async" sizes="(max-width: 800px) 94vw, 44vw" />
         </figure>
         <div className="about-box" data-reveal>
           <KaisoMark className="about-crest" showWord />

@@ -30,7 +30,7 @@ export function HanafudaCard({ product, className = "", style }: { product: Prod
           </div>
           <div className="hcard-photo" ref={img}>
             {product.image ? (
-              <Image src={product.image} alt={copy.name} width={520} height={520} loading="eager" sizes="(max-width: 700px) 70vw, 300px" />
+              <Image src={product.image} alt={copy.name} width={520} height={520} loading="eager" decoding="async" sizes="(max-width: 700px) 70vw, 300px" />
             ) : (
               <KaisoMark className="hcard-mark" />
             )}

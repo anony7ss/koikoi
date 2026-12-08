@@ -14,13 +14,13 @@ export function Editorial() {
 
       <div className="ed-gallery">
         <figure className="ed-fig ed-fig-tall" data-clip>
-          <Image src="/images/editorial/chef-faca.webp" alt={t.editorial.capKnife} width={900} height={1200} loading="eager" sizes="(max-width: 800px) 92vw, 42vw" />
+          <Image src="/images/editorial/chef-faca.webp" alt={t.editorial.capKnife} width={900} height={1200} loading="eager" decoding="async" sizes="(max-width: 800px) 92vw, 42vw" />
           <figcaption>{t.editorial.capKnife}</figcaption>
         </figure>
 
         <div className="ed-right">
           <figure className="ed-fig ed-fig-wide" data-clip>
-            <Image src="/images/editorial/balcao-noite.webp" alt={t.editorial.capCounter} width={1400} height={788} loading="eager" sizes="(max-width: 800px) 92vw, 46vw" />
+            <Image src="/images/editorial/balcao-noite.webp" alt={t.editorial.capCounter} width={1400} height={788} loading="eager" decoding="async" sizes="(max-width: 800px) 92vw, 46vw" />
             <figcaption>{t.editorial.capCounter}</figcaption>
           </figure>
 
@@ -33,7 +33,7 @@ export function Editorial() {
       </div>
 
       <figure className="ed-banner" data-clip>
-        <Image src="/images/editorial/mesa-rodada.webp" alt="Sushi Kaisō" width={1800} height={1012} loading="eager" sizes="96vw" />
+        <Image src="/images/editorial/mesa-rodada.webp" alt="Sushi Kaisō" width={1800} height={1012} loading="eager" decoding="async" sizes="96vw" />
       </figure>
     </section>
   );

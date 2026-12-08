@@ -99,7 +99,7 @@ export function Kaiten() {
                 >
                   <span className="plate-inner" aria-hidden="true" />
                   <div className="plate-img">
-                    <Image src={p.image} alt={copy.name} width={360} height={360} loading="eager" sizes="(max-width: 700px) 60vw, 250px" />
+                    <Image src={p.image} alt={copy.name} width={360} height={360} loading="eager" decoding="async" sizes="(max-width: 700px) 60vw, 250px" />
                   </div>
                   <span className="plate-add" aria-hidden="true"><PlusIcon /></span>
                 </button>

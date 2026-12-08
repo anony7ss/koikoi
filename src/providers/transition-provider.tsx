@@ -14,6 +14,8 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const busy = useRef(false);
   const pending = useRef<string | null>(null);
+  const safetyTimer = useRef<number>(0);
+  const activeTl = useRef<gsap.core.Timeline | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   const label = (href: string) => {
@@ -31,23 +33,42 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     return { label: map[href] ?? "KAISŌ" };
   };
 
+  const clearSafety = useCallback(() => {
+    if (safetyTimer.current) {
+      window.clearTimeout(safetyTimer.current);
+      safetyTimer.current = 0;
+    }
+  }, []);
+
   const open = useCallback(() => {
+    clearSafety();
     const el = root.current;
     if (!el) return;
-    const tl = gsap.timeline({ onComplete: () => { busy.current = false; el.dataset.state = "idle"; window.dispatchEvent(new Event("koi:route-in")); } });
-    tl.to(el.querySelector(".shoji-stamp"), { scale: 0.6, opacity: 0, rotation: 8, duration: 0.3, ease: "power2.in" })
-      .to(el.querySelector(".shoji-left"), { xPercent: -101, duration: 0.8, ease: "koi" }, "-=0.05")
-      .to(el.querySelector(".shoji-right"), { xPercent: 101, duration: 0.8, ease: "koi" }, "<");
-  }, []);
+    activeTl.current?.kill();
+    activeTl.current = gsap.timeline({
+      onComplete: () => {
+        busy.current = false;
+        el.dataset.state = "idle";
+        window.dispatchEvent(new Event("koi:route-in"));
+      },
+    })
+      .to(el.querySelector(".shoji-stamp"), { scale: 0.6, opacity: 0, rotation: 8, duration: 0.28, ease: "power2.in" })
+      .to(el.querySelector(".shoji-left"), { xPercent: -101, duration: 0.72, ease: "koi" }, "-=0.05")
+      .to(el.querySelector(".shoji-right"), { xPercent: 101, duration: 0.72, ease: "koi" }, "<");
+  }, [clearSafety]);
 
   useEffect(() => {
     if (pending.current && pending.current.split("?")[0].split("#")[0] === pathname) {
       pending.current = null;
       scrollToTop();
-      // aguarda o novo conteúdo pintar
       requestAnimationFrame(() => requestAnimationFrame(open));
     }
   }, [pathname, open]);
+
+  useEffect(() => () => {
+    clearSafety();
+    activeTl.current?.kill();
+  }, [clearSafety]);
 
   const navigate = useCallback((href: string) => {
     if (busy.current) return;
@@ -62,14 +83,21 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
     if (txt) txt.textContent = info.label;
     el.dataset.state = "active";
     router.prefetch(href);
-    gsap.timeline({ onComplete: () => router.push(href) })
-      .fromTo(el.querySelector(".shoji-left"), { xPercent: -101 }, { xPercent: 0, duration: 0.6, ease: "power3.inOut" })
-      .fromTo(el.querySelector(".shoji-right"), { xPercent: 101 }, { xPercent: 0, duration: 0.6, ease: "power3.inOut" }, "<")
-      .fromTo(el.querySelector(".shoji-stamp"), { scale: 2.6, opacity: 0, rotation: -24 }, { scale: 1, opacity: 1, rotation: -6, duration: 0.42, ease: "stamp" }, "-=0.12");
-    // segurança: nunca deixar a tela fechada
-    window.setTimeout(() => { if (busy.current && pending.current) { pending.current = null; open(); } }, 4500);
+    clearSafety();
+    activeTl.current?.kill();
+    activeTl.current = gsap.timeline({ onComplete: () => router.push(href) })
+      .fromTo(el.querySelector(".shoji-left"), { xPercent: -101 }, { xPercent: 0, duration: 0.55, ease: "power3.inOut" })
+      .fromTo(el.querySelector(".shoji-right"), { xPercent: 101 }, { xPercent: 0, duration: 0.55, ease: "power3.inOut" }, "<")
+      .fromTo(el.querySelector(".shoji-stamp"), { scale: 2.4, opacity: 0, rotation: -20 }, { scale: 1, opacity: 1, rotation: -6, duration: 0.38, ease: "stamp" }, "-=0.12");
+    // Segurança: nunca deixar a tela travada caso a navegação falhe
+    safetyTimer.current = window.setTimeout(() => {
+      if (busy.current && pending.current) {
+        pending.current = null;
+        open();
+      }
+    }, 4500);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, router, open, t]);
+  }, [pathname, router, open, clearSafety, t]);
 
   return (
     <TransitionCtx.Provider value={{ navigate }}>

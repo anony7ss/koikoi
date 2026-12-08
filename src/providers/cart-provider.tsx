@@ -1,6 +1,6 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { gsap, motionAllowed } from "@/lib/gsap";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { gsap, isTouchDevice, motionAllowed } from "@/lib/gsap";
 
 export type CartLine = { key: string; name: string; price: number; qty: number; image?: string; detail?: string };
 type AddInput = Omit<CartLine, "qty"> & { qty?: number };
@@ -25,18 +25,20 @@ function flyToCart(source: HTMLElement | null | undefined, image?: string) {
   const target = document.getElementById("cart-button");
   if (!target) return;
   const bump = () => {
-    gsap.fromTo(target, { scale: 1.25, rotation: -12 }, { scale: 1, rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.35)" });
+    gsap.fromTo(target, { scale: 1.22, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.65, ease: "elastic.out(1, 0.38)", overwrite: true });
   };
   if (!source || !motionAllowed()) { bump(); return; }
   const from = source.getBoundingClientRect();
   const to = target.getBoundingClientRect();
+  const touch = isTouchDevice();
 
   let ghost: HTMLElement;
   if (image) {
-    const size = Math.min(160, Math.max(70, from.width * 0.6));
+    const size = touch ? Math.min(88, Math.max(52, from.width * 0.45)) : Math.min(150, Math.max(68, from.width * 0.56));
     const img = document.createElement("img");
     img.src = image;
     img.alt = "";
+    img.decoding = "async";
     img.className = "fly-ghost";
     Object.assign(img.style, {
       width: `${size}px`,
@@ -62,19 +64,20 @@ function flyToCart(source: HTMLElement | null | undefined, image?: string) {
   const dy = to.top + to.height / 2 - (from.top + from.height / 2);
   gsap.timeline({ onComplete: () => { ghost.remove(); bump(); } })
     .to(ghost, {
-      duration: 0.75,
+      duration: touch ? 0.6 : 0.75,
       ease: "power2.in",
-      motionPath: { path: [{ x: 0, y: 0 }, { x: dx * 0.35, y: Math.min(dy, 0) - 180 }, { x: dx, y: dy }], curviness: 1.4 },
-      rotation: image ? 380 : 0,
-      scale: image ? 0.22 : 0.6,
+      motionPath: { path: [{ x: 0, y: 0 }, { x: dx * 0.35, y: Math.min(dy, 0) - (touch ? 120 : 180) }, { x: dx, y: dy }], curviness: 1.35 },
+      rotation: image ? (touch ? 220 : 360) : 0,
+      scale: image ? 0.24 : 0.6,
     })
-    .to(ghost, { opacity: 0, duration: 0.12 }, "-=0.12");
+    .to(ghost, { opacity: 0, duration: 0.1 }, "-=0.1");
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpenState] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const openRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -89,8 +92,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines, hydrated]);
 
   const setOpen = useCallback((v: boolean) => {
+    if (openRef.current === v) return;
+    openRef.current = v;
     setOpenState(v);
     window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: v }));
+  }, []);
+
+  useEffect(() => () => {
+    if (openRef.current) {
+      openRef.current = false;
+      window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: false }));
+    }
   }, []);
 
   const add = useCallback((line: AddInput, source?: HTMLElement | null) => {

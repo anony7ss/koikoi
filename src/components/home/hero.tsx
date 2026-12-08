@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import Image from "next/image";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { TransitionLink } from "@/providers/transition-provider";
 import { useLocale } from "@/providers/locale-provider";
 import { ArrowIcon } from "../art";
@@ -20,18 +20,30 @@ export function Hero() {
   useGSAP(() => {
     const q = gsap.utils.selector(root);
     const loops: gsap.core.Tween[] = [];
+    let inView = true;
 
     const startLoops = () => {
       loops.push(
-        gsap.to(q(".hero-sun"), { scale: 1.05, duration: 3.4, repeat: -1, yoyo: true, ease: "sine.inOut" }),
-        gsap.to(q(".hero-main img"), { y: -12, rotation: 2.2, duration: 2.9, repeat: -1, yoyo: true, ease: "sine.inOut" }),
+        gsap.to(q(".hero-sun"), { scale: 1.05, duration: 3.4, repeat: -1, yoyo: true, ease: "sine.inOut", paused: !inView }),
+        gsap.to(q(".hero-main img"), { y: -12, rotation: 2.2, duration: 2.9, repeat: -1, yoyo: true, ease: "sine.inOut", paused: !inView }),
       );
       q(".hero-acc img").forEach((el, i) => {
         loops.push(
-          gsap.to(el, { y: i % 2 ? 12 : -12, rotation: i % 2 ? 6 : -6, duration: 3 + i * 0.45, repeat: -1, yoyo: true, ease: "sine.inOut" }),
+          gsap.to(el, { y: i % 2 ? 12 : -12, rotation: i % 2 ? 6 : -6, duration: 3 + i * 0.45, repeat: -1, yoyo: true, ease: "sine.inOut", paused: !inView }),
         );
       });
     };
+
+    // Pausa os loops quando o Hero sai da tela para liberar 100% da GPU no restante do scroll
+    ScrollTrigger.create({
+      trigger: root.current,
+      start: "top bottom",
+      end: "bottom top",
+      onEnter: () => { inView = true; loops.forEach((tw) => tw.resume()); },
+      onEnterBack: () => { inView = true; loops.forEach((tw) => tw.resume()); },
+      onLeave: () => { inView = false; loops.forEach((tw) => tw.pause()); },
+      onLeaveBack: () => { inView = false; loops.forEach((tw) => tw.pause()); },
+    });
 
     const intro = gsap.timeline({ paused: true, defaults: { ease: "koi" }, onComplete: startLoops });
     intro
@@ -57,7 +69,7 @@ export function Hero() {
         const ny = e.clientY / window.innerHeight - 0.5;
         layers.forEach((l) => { l.x(nx * l.d); l.y(ny * l.d); });
       };
-      window.addEventListener("pointermove", move);
+      window.addEventListener("pointermove", move, { passive: true });
       return () => window.removeEventListener("pointermove", move);
     });
 
@@ -72,7 +84,7 @@ export function Hero() {
         .to(q(".acc-r"), { yPercent: 28, rotation: 12 }, 0);
     });
 
-    // Scroll choreography — mobile (trava no dedo com scrub: true para 120fps no iOS)
+    // Scroll choreography — mobile (scrub: true trava 1:1 com o dedo)
     mm.add("(max-width: 960px)", () => {
       gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true } })
         .to(q(".hero-word-l"), { xPercent: -8 }, 0)
@@ -85,7 +97,7 @@ export function Hero() {
 
     return () => {
       off();
-      loops.forEach((t) => t.kill());
+      loops.forEach((tw) => tw.kill());
       mm.revert();
     };
   }, { scope: root });
@@ -110,12 +122,12 @@ export function Hero() {
         </h1>
 
         <div className="hero-main" data-depth="20">
-          <Image src="/images/sushi/nigiri-salmao.webp" alt="Nigiri de salmão" width={900} height={600} loading="eager" fetchPriority="high" sizes="(max-width: 700px) 78vw, 38vw" />
+          <Image src="/images/sushi/nigiri-salmao.webp" alt="Nigiri de salmão" width={900} height={600} loading="eager" fetchPriority="high" decoding="async" sizes="(max-width: 700px) 78vw, 38vw" />
         </div>
 
         {accents.map((a) => (
           <div key={a.cls} className={`hero-acc ${a.cls}`} data-depth={a.depth}>
-            <Image src={a.src} alt={a.alt} width={360} height={360} loading="eager" sizes="(max-width: 700px) 22vw, 12vw" />
+            <Image src={a.src} alt={a.alt} width={360} height={360} loading="eager" decoding="async" sizes="(max-width: 700px) 22vw, 12vw" />
           </div>
         ))}
       </div>

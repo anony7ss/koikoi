@@ -4,7 +4,7 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useLocale } from "@/providers/locale-provider";
 import { KaisoText } from "../kaiso-word";
 
-/** Faixa infinita com 3 repetições por metade (6 ciclos totais): nunca deixa vazio à direita em nenhuma tela ou idioma. */
+/** Faixa infinita com 6 ciclos totais, pausa fora da tela e retorno suave à velocidade normal. */
 export function Marquee() {
   const root = useRef<HTMLDivElement>(null);
   const { t, locale } = useLocale();
@@ -13,15 +13,28 @@ export function Marquee() {
     const track = root.current?.querySelector(".marquee-track");
     if (!track) return;
     const tween = gsap.fromTo(track, { xPercent: 0 }, { xPercent: -50, duration: 54, repeat: -1, ease: "none" });
+    const speedTo = gsap.quickTo(tween, "timeScale", { duration: 0.4, ease: "power2.out" });
+    let idleTimer = 0;
+
     ScrollTrigger.create({
       trigger: root.current,
       start: "top bottom",
       end: "bottom top",
+      onEnter: () => tween.resume(),
+      onEnterBack: () => tween.resume(),
+      onLeave: () => tween.pause(),
+      onLeaveBack: () => tween.pause(),
       onUpdate(self) {
-        const v = Math.min(3.5, Math.abs(self.getVelocity()) / 420);
-        gsap.to(tween, { timeScale: 1 + v, duration: 0.35, overwrite: true });
+        const v = Math.min(3, Math.abs(self.getVelocity()) / 460);
+        speedTo(1 + v);
+        window.clearTimeout(idleTimer);
+        idleTimer = window.setTimeout(() => speedTo(1), 120);
       },
     });
+
+    return () => {
+      window.clearTimeout(idleTimer);
+    };
   }, { scope: root, dependencies: [locale], revertOnUpdate: true });
 
   return (

@@ -4,24 +4,23 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 const DEFAULT_COLOR = "#11100E";
-
-function getThemeColorAtY(sections: HTMLElement[], probeY: number, fallback: string): string {
-  for (let i = sections.length - 1; i >= 0; i--) {
-    const box = sections[i].getBoundingClientRect();
-    if (box.top <= probeY && box.bottom > probeY) {
-      return sections[i].dataset.themeColor || fallback;
-    }
-  }
-  return fallback;
-}
-
 const LIGHT_THEMES = new Set(["#FFFFFF", "#F5F5F4", "#FAF6EE"]);
+
+type CachedSection = { top: number; bottom: number; color: string };
 
 function isLightBg(color: string) {
   return LIGHT_THEMES.has(color.toUpperCase());
 }
 
-/** Mantém Dynamic Island, barra inferior (Liquid Glass), linha de scroll e overscroll do iOS na cor certa, com cache para 120fps. */
+function colorAtDocY(sections: CachedSection[], docY: number, fallback: string): string {
+  for (let i = sections.length - 1; i >= 0; i--) {
+    const s = sections[i];
+    if (s.top <= docY && s.bottom > docY) return s.color;
+  }
+  return fallback;
+}
+
+/** Mantém Dynamic Island, barra inferior (Liquid Glass) e overscroll do iOS na cor certa sem layout thrashing no scroll. */
 export default function ThemeColor() {
   const pathname = usePathname();
   const topEdgeRef = useRef<HTMLDivElement>(null);
@@ -29,38 +28,54 @@ export default function ThemeColor() {
 
   useEffect(() => {
     let rafId = 0;
+    let resizeRaf = 0;
     let lastTop = "";
     let lastBottom = "";
     let lastBg = "";
-    let sections: HTMLElement[] = [];
+    let lastDocH = 0;
+    let cached: CachedSection[] = [];
     let maxScroll = 0;
+    let vh = window.innerHeight;
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
     const refreshCache = () => {
-      sections = Array.from(document.querySelectorAll<HTMLElement>("[data-theme-color]"));
+      const sy = window.scrollY;
+      const nodes = document.querySelectorAll<HTMLElement>("[data-theme-color]");
+      const next: CachedSection[] = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const rect = el.getBoundingClientRect();
+        next.push({
+          top: rect.top + sy,
+          bottom: rect.bottom + sy,
+          color: el.dataset.themeColor || DEFAULT_COLOR,
+        });
+      }
+      cached = next;
       const vv = window.visualViewport;
-      const vh = vv ? vv.height : window.innerHeight;
-      maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      vh = vv ? vv.height : window.innerHeight;
+      lastDocH = document.documentElement.scrollHeight;
+      maxScroll = Math.max(0, lastDocH - vh);
     };
 
     const update = () => {
       rafId = 0;
-      if (sections.length === 0) refreshCache();
-      if (sections.length === 0) return;
+      if (cached.length === 0) refreshCache();
+      if (cached.length === 0) return;
 
-      const firstColor = sections[0].dataset.themeColor || DEFAULT_COLOR;
-      const lastColor = sections[sections.length - 1].dataset.themeColor || firstColor;
+      const firstColor = cached[0].color;
+      const lastColor = cached[cached.length - 1].color;
 
       const vv = window.visualViewport;
-      const viewportHeight = vv ? vv.height : window.innerHeight;
+      const viewportHeight = vv ? vv.height : vh;
       const offsetTop = vv ? vv.offsetTop : 0;
-
-      const topProbeY = offsetTop + 6;
-      const bottomProbeY = offsetTop + viewportHeight - 6;
       const scrollY = window.scrollY;
 
-      const topColor = scrollY <= 2 ? firstColor : getThemeColorAtY(sections, topProbeY, firstColor);
-      const bottomColor = scrollY >= maxScroll - 2 ? lastColor : getThemeColorAtY(sections, bottomProbeY, lastColor);
+      const topDocY = scrollY + offsetTop + 6;
+      const bottomDocY = scrollY + offsetTop + viewportHeight - 6;
+
+      const topColor = scrollY <= 2 ? firstColor : colorAtDocY(cached, topDocY, firstColor);
+      const bottomColor = scrollY >= maxScroll - 2 ? lastColor : colorAtDocY(cached, bottomDocY, lastColor);
       const pageBg = scrollY > maxScroll * 0.5 ? bottomColor : topColor;
 
       if (topColor !== lastTop) {
@@ -72,8 +87,6 @@ export default function ThemeColor() {
         }
         meta.setAttribute("content", topColor);
         if (topEdgeRef.current) topEdgeRef.current.style.backgroundColor = topColor;
-        const barColor = isLightBg(topColor) ? "#11100E" : "#FFFFFF";
-        document.documentElement.style.setProperty("--progress-color", barColor);
       }
 
       if (bottomColor !== lastBottom) {
@@ -96,37 +109,47 @@ export default function ThemeColor() {
     };
 
     const onResize = () => {
-      refreshCache();
-      scheduleUpdate();
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        refreshCache();
+        update();
+      });
+    };
+
+    const onBodyResize = () => {
+      const h = document.documentElement.scrollHeight;
+      if (Math.abs(h - lastDocH) < 2) return;
+      onResize();
     };
 
     refreshCache();
     update();
-    const t1 = setTimeout(onResize, 160);
-    const t2 = setTimeout(onResize, 520);
+    const t1 = setTimeout(onResize, 180);
+    const t2 = setTimeout(onResize, 560);
 
-    const ro = new ResizeObserver(onResize);
+    const ro = new ResizeObserver(onBodyResize);
     ro.observe(document.body);
 
-    const onLang = () => requestAnimationFrame(onResize);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("koi:route-in", onResize);
-    window.addEventListener("kaiso:lang", onLang);
+    window.addEventListener("koi:st-refresh", onResize);
+    window.addEventListener("kaiso:lang", onResize);
     window.visualViewport?.addEventListener("resize", onResize, { passive: true });
-    window.visualViewport?.addEventListener("scroll", scheduleUpdate, { passive: true });
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       clearTimeout(t1);
       clearTimeout(t2);
       ro.disconnect();
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("koi:route-in", onResize);
-      window.removeEventListener("kaiso:lang", onLang);
+      window.removeEventListener("koi:st-refresh", onResize);
+      window.removeEventListener("kaiso:lang", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
-      window.visualViewport?.removeEventListener("scroll", scheduleUpdate);
     };
   }, [pathname]);
 

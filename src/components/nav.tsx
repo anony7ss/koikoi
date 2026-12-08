@@ -10,12 +10,16 @@ import { BagIcon, Logo } from "./art";
 import { KaisoText } from "./kaiso-word";
 import { LangSwitcher } from "./lang-switcher";
 
+type CachedRegion = { top: number; bottom: number; tone: string };
+
 export function Navbar() {
   const pathname = usePathname();
   const [tone, setTone] = useState("light");
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const menuTl = useRef<gsap.core.Timeline | null>(null);
+  const prevOpen = useRef(false);
   const { count, setOpen: setCart } = useCart();
   const { t } = useLocale();
   const navLabels: Record<string, string> = {
@@ -26,28 +30,45 @@ export function Navbar() {
     "/contato": t.nav.contact,
   };
 
+  // Fecha o menu automaticamente se a rota mudar (ex: botão voltar do celular)
   useEffect(() => {
-    let lastY = window.scrollY;
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    let lastY = Math.max(0, window.scrollY);
     let frame = 0;
-    let regions: HTMLElement[] = [];
+    let regions: CachedRegion[] = [];
+    let maxScroll = 0;
 
     const cacheRegions = () => {
-      regions = Array.from(document.querySelectorAll<HTMLElement>("[data-nav]"));
+      const sy = window.scrollY;
+      const nodes = document.querySelectorAll<HTMLElement>("[data-nav]");
+      const next: CachedRegion[] = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const b = el.getBoundingClientRect();
+        next.push({ top: b.top + sy, bottom: b.bottom + sy, tone: el.dataset.nav ?? "dark" });
+      }
+      regions = next;
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     };
 
     const update = () => {
       frame = 0;
       if (regions.length === 0) cacheRegions();
-      const y = window.scrollY;
+      // Limita y ao intervalo real para evitar flicker no bounce do iOS Safari
+      const y = Math.max(0, Math.min(window.scrollY, maxScroll || window.scrollY));
       if (y < 80) setHidden(false);
-      else if (y > lastY + 10) setHidden(true);
-      else if (y < lastY - 10) setHidden(false);
+      else if (y > lastY + 12) setHidden(true);
+      else if (y < lastY - 12) setHidden(false);
       lastY = y;
+
+      const probe = y + 44;
       for (let i = 0; i < regions.length; i++) {
-        const b = regions[i].getBoundingClientRect();
-        if (b.top <= 44 && b.bottom > 44) {
-          const next = regions[i].dataset.nav ?? "dark";
-          setTone((prev) => (prev === next ? prev : next));
+        const r = regions[i];
+        if (r.top <= probe && r.bottom > probe) {
+          setTone((prev) => (prev === r.tone ? prev : r.tone));
           break;
         }
       }
@@ -57,50 +78,73 @@ export function Navbar() {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    const onRoute = () => {
+    const onRefresh = () => {
       cacheRegions();
       update();
     };
 
-    onRoute();
-    const t1 = setTimeout(onRoute, 140);
-    const t2 = setTimeout(onRoute, 480);
+    onRefresh();
+    const t1 = setTimeout(onRefresh, 160);
+    const t2 = setTimeout(onRefresh, 520);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("koi:route-in", onRoute);
+    window.addEventListener("resize", onRefresh, { passive: true });
+    window.addEventListener("koi:route-in", onRefresh);
+    window.addEventListener("koi:st-refresh", onRefresh);
+    window.addEventListener("kaiso:lang", onRefresh);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("koi:route-in", onRoute);
+      window.removeEventListener("resize", onRefresh);
+      window.removeEventListener("koi:route-in", onRefresh);
+      window.removeEventListener("koi:st-refresh", onRefresh);
+      window.removeEventListener("kaiso:lang", onRefresh);
     };
   }, [pathname]);
 
-  // abre/fecha o menu com um "sol" que se expande
+  // Abre/fecha o menu com um "sol" que se expande (cancela timeline anterior se tocar rápido)
   useEffect(() => {
     const el = menu.current;
+    if (prevOpen.current !== open) {
+      prevOpen.current = open;
+      window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: open }));
+    }
     if (!el) return;
-    window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: open }));
-    if (!motionAllowed()) { el.style.visibility = open ? "visible" : "hidden"; return; }
+    menuTl.current?.kill();
+
+    if (!motionAllowed()) {
+      el.style.visibility = open ? "visible" : "hidden";
+      return;
+    }
     if (open) {
       const links = el.querySelectorAll(".menu-link-text");
       const sun = el.querySelector(".menu-sun");
       const tl = gsap.timeline()
-        .set(el, { visibility: "visible" })
-        .fromTo(el, { clipPath: "circle(0% at 92% 6%)" }, { clipPath: "circle(150% at 92% 6%)", duration: 0.9, ease: "power4.inOut" });
-      if (links.length) tl.fromTo(links, { yPercent: 110 }, { yPercent: 0, stagger: 0.06, duration: 0.8, ease: "koi" }, "-=0.45");
-      if (sun) tl.fromTo(sun, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 1, ease: "koi" }, 0.3);
+        .set(el, { visibility: "visible", willChange: "clip-path" })
+        .fromTo(el, { clipPath: "circle(0% at 92% 6%)" }, { clipPath: "circle(150% at 92% 6%)", duration: 0.72, ease: "power4.inOut" })
+        .set(el, { willChange: "auto" });
+      if (links.length) tl.fromTo(links, { yPercent: 110 }, { yPercent: 0, stagger: 0.05, duration: 0.65, ease: "koi" }, "-=0.38");
+      if (sun) tl.fromTo(sun, { scale: 0.45, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.85, ease: "koi" }, 0.22);
+      menuTl.current = tl;
     } else if (el.style.visibility === "visible") {
-      gsap.timeline()
-        .to(el, { clipPath: "circle(0% at 92% 6%)", duration: 0.6, ease: "power3.in" })
-        .set(el, { visibility: "hidden" });
+      menuTl.current = gsap.timeline()
+        .set(el, { willChange: "clip-path" })
+        .to(el, { clipPath: "circle(0% at 92% 6%)", duration: 0.5, ease: "power3.in" })
+        .set(el, { visibility: "hidden", willChange: "auto" });
     }
   }, [open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (prevOpen.current) {
+        prevOpen.current = false;
+        window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: false }));
+      }
+    };
   }, []);
 
   if (pathname === "/bio") return null;

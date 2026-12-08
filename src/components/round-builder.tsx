@@ -100,7 +100,7 @@ export function RoundBuilder() {
                 title={`${t.builderPage.removeTitle} ${pieceName(p.id)}`}
                 aria-label={`${t.builderPage.removeTitle} ${pieceName(p.id)}`}
               >
-                <Image src={p.image} alt={pieceName(p.id)} width={180} height={180} loading="eager" />
+                <Image src={p.image} alt={pieceName(p.id)} width={180} height={180} loading="eager" decoding="async" />
                 <span className="geta-remove" aria-hidden="true"><CloseIcon /></span>
               </button>
             ))}
@@ -132,7 +132,7 @@ export function RoundBuilder() {
                 disabled={placed.length >= MAX}
               >
                 <div className="picker-img">
-                  <Image src={piece.image} alt={pieceName(piece.id)} width={220} height={220} loading="eager" />
+                  <Image src={piece.image} alt={pieceName(piece.id)} width={220} height={220} loading="eager" decoding="async" />
                 </div>
                 <div className="picker-meta">
                   <strong>{pieceName(piece.id)}</strong>

@@ -80,10 +80,11 @@ export function MenuView() {
     requestAnimationFrame(() => {
       const els = container.current?.querySelectorAll(".menu-row");
       if (els && els.length) {
+        const visible = Array.from(els).slice(0, 12);
         gsap.fromTo(
-          els,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.02, duration: 0.42, ease: "koi", clearProps: "transform" },
+          visible,
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.02, duration: 0.38, ease: "koi", clearProps: "transform,opacity" },
         );
       }
     });

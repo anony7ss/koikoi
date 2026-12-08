@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { gsap } from "@/lib/gsap";
 import { translations, type Locale } from "@/i18n/translations";
@@ -25,6 +25,7 @@ export function Preloader() {
   const pathname = usePathname();
   const root = useRef<HTMLDivElement>(null);
   const skip = pathname === "/bio";
+  const [done, setDone] = useState(skip);
 
   useEffect(() => {
     const el = root.current;
@@ -32,8 +33,14 @@ export function Preloader() {
       document.documentElement.dataset.preloader = "done";
       window.dispatchEvent(new Event("koi:ready"));
     };
-    if (skip || !el) return finish();
+    if (skip || done || !el) return finish();
 
+    let locked = true;
+    const unlock = () => {
+      if (!locked) return;
+      locked = false;
+      window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: false }));
+    };
     window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: true }));
 
     const labels = savedLabels();
@@ -42,6 +49,7 @@ export function Preloader() {
     const pieces = Array.from(el.querySelectorAll<HTMLElement>(".pre-piece"));
     const state = { v: 0 };
     let lastIdx = -1;
+    let lastPct = -1;
 
     const showPiece = (idx: number) => {
       if (idx === lastIdx || !pieces[idx]) return;
@@ -60,8 +68,8 @@ export function Preloader() {
     const tl = gsap.timeline({
       defaults: { ease: "koi" },
       onComplete: () => {
-        el.style.display = "none";
-        window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: false }));
+        unlock();
+        setDone(true);
       },
     });
 
@@ -76,7 +84,10 @@ export function Preloader() {
           onStart: () => showPiece(0),
           onUpdate: () => {
             const v = Math.round(state.v);
-            if (pctEl) pctEl.textContent = `${String(v).padStart(2, "0")}%`;
+            if (v !== lastPct) {
+              lastPct = v;
+              if (pctEl) pctEl.textContent = `${String(v).padStart(2, "0")}%`;
+            }
             const idx = Math.min(IMAGES.length - 1, Math.floor((state.v / 100) * IMAGES.length));
             showPiece(idx);
           },
@@ -92,10 +103,13 @@ export function Preloader() {
       .to(".pre-top", { yPercent: -102, duration: 0.85, ease: "power4.inOut" }, "<")
       .to(".pre-bot", { yPercent: 102, duration: 0.85, ease: "power4.inOut" }, "<");
 
-    return () => { tl.kill(); };
-  }, [skip]);
+    return () => {
+      tl.kill();
+      unlock();
+    };
+  }, [skip, done]);
 
-  if (skip) return null;
+  if (skip || done) return null;
 
   return (
     <div ref={root} className="preloader" aria-hidden="true">
@@ -108,7 +122,7 @@ export function Preloader() {
           <div className="pre-orb" />
           {IMAGES.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} src={src} alt="" width={220} height={220} className="pre-piece" loading="eager" decoding="sync" data-idx={i} />
+            <img key={src} src={src} alt="" width={220} height={220} className="pre-piece" loading="eager" decoding="async" data-idx={i} />
           ))}
         </div>
         <div className="pre-brand-word">
