@@ -45,6 +45,8 @@ export function CartDrawer() {
           { x: 0, opacity: 1, stagger: 0.035, duration: touch ? 0.38 : 0.55, ease: "koi", delay: touch ? 0.08 : 0.16, overwrite: true },
         );
       }
+    } else if (document.activeElement instanceof HTMLElement && el.contains(document.activeElement)) {
+      document.activeElement.blur();
     }
   }, [open]);
 
@@ -74,7 +76,7 @@ export function CartDrawer() {
   ].filter(Boolean).join("\n");
 
   return (
-    <div ref={panel} className={`drawer${open ? " is-open" : ""}`} aria-hidden={!open}>
+    <div ref={panel} className={`drawer${open ? " is-open" : ""}`} inert={!open}>
       <button type="button" className="drawer-scrim" aria-label={t.nav.close} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
       <aside className="drawer-card" role="dialog" aria-modal="true" aria-label={t.cart.title}>
         <header className="drawer-head">

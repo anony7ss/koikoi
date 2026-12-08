@@ -127,11 +127,16 @@ export function Navbar() {
       if (links.length) tl.fromTo(links, { yPercent: 110 }, { yPercent: 0, stagger: 0.05, duration: 0.65, ease: "koi" }, "-=0.38");
       if (sun) tl.fromTo(sun, { scale: 0.45, opacity: 0 }, { scale: 1, opacity: 0.9, duration: 0.85, ease: "koi" }, 0.22);
       menuTl.current = tl;
-    } else if (el.style.visibility === "visible") {
-      menuTl.current = gsap.timeline()
-        .set(el, { willChange: "clip-path" })
-        .to(el, { clipPath: "circle(0% at 92% 6%)", duration: 0.5, ease: "power3.in" })
-        .set(el, { visibility: "hidden", willChange: "auto" });
+    } else {
+      if (document.activeElement instanceof HTMLElement && el.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+      if (el.style.visibility === "visible") {
+        menuTl.current = gsap.timeline()
+          .set(el, { willChange: "clip-path" })
+          .to(el, { clipPath: "circle(0% at 92% 6%)", duration: 0.5, ease: "power3.in" })
+          .set(el, { visibility: "hidden", willChange: "auto" });
+      }
     }
   }, [open]);
 
@@ -170,7 +175,7 @@ export function Navbar() {
         <span className="cart-count" key={count}>{count}</span>
       </button>
 
-      <div ref={menu} id="site-menu" className="menu" style={{ visibility: "hidden" }} role="dialog" aria-modal="true" aria-label={t.nav.openMenu} aria-hidden={!open}>
+      <div ref={menu} id="site-menu" className="menu" style={{ visibility: "hidden" }} role="dialog" aria-modal="true" aria-label={t.nav.openMenu} inert={!open}>
         <div className="menu-sun" aria-hidden="true" />
         <nav className="menu-links" aria-label="Todas as páginas">
           {navigation.map((item) => (
