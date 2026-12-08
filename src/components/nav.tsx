@@ -1,0 +1,131 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { brand, navigation } from "@/config/brand";
+import { TransitionLink } from "@/providers/transition-provider";
+import { useCart } from "@/providers/cart-provider";
+import { gsap, motionAllowed } from "@/lib/gsap";
+import { BagIcon, Logo } from "./art";
+
+export function Navbar() {
+  const pathname = usePathname();
+  const [tone, setTone] = useState("light");
+  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const { count, setOpen: setCart } = useCart();
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+    let regions: HTMLElement[] = [];
+
+    const cacheRegions = () => {
+      regions = Array.from(document.querySelectorAll<HTMLElement>("[data-nav]"));
+    };
+
+    const update = () => {
+      frame = 0;
+      if (regions.length === 0) cacheRegions();
+      const y = window.scrollY;
+      if (y < 80) setHidden(false);
+      else if (y > lastY + 10) setHidden(true);
+      else if (y < lastY - 10) setHidden(false);
+      lastY = y;
+      for (let i = 0; i < regions.length; i++) {
+        const b = regions[i].getBoundingClientRect();
+        if (b.top <= 44 && b.bottom > 44) {
+          const next = regions[i].dataset.nav ?? "dark";
+          setTone((prev) => (prev === next ? prev : next));
+          break;
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    const onRoute = () => {
+      cacheRegions();
+      update();
+    };
+
+    onRoute();
+    const t1 = setTimeout(onRoute, 140);
+    const t2 = setTimeout(onRoute, 480);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("koi:route-in", onRoute);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("koi:route-in", onRoute);
+    };
+  }, [pathname]);
+
+  // abre/fecha o menu com um "sol" que se expande
+  useEffect(() => {
+    const el = menu.current;
+    if (!el) return;
+    window.dispatchEvent(new CustomEvent("koi:scroll-lock", { detail: open }));
+    if (!motionAllowed()) { el.style.visibility = open ? "visible" : "hidden"; return; }
+    if (open) {
+      const links = el.querySelectorAll(".menu-link-text");
+      const sun = el.querySelector(".menu-sun");
+      const tl = gsap.timeline()
+        .set(el, { visibility: "visible" })
+        .fromTo(el, { clipPath: "circle(0% at 92% 6%)" }, { clipPath: "circle(150% at 92% 6%)", duration: 0.9, ease: "power4.inOut" });
+      if (links.length) tl.fromTo(links, { yPercent: 110 }, { yPercent: 0, stagger: 0.06, duration: 0.8, ease: "koi" }, "-=0.45");
+      if (sun) tl.fromTo(sun, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 1, ease: "koi" }, 0.3);
+    } else if (el.style.visibility === "visible") {
+      gsap.timeline()
+        .to(el, { clipPath: "circle(0% at 92% 6%)", duration: 0.6, ease: "power3.in" })
+        .set(el, { visibility: "hidden" });
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <header className={`nav nav-${open ? "light" : tone}${hidden && !open ? " nav-hidden" : ""}`}>
+        <TransitionLink href="/" className="nav-logo" aria-label={`${brand.name} — início`} onClick={() => setOpen(false)}>
+          <Logo />
+        </TransitionLink>
+        <nav className="nav-actions" aria-label="Principal">
+          <TransitionLink href="/cardapio" className="pill pill-shu nav-desktop" onClick={() => setOpen(false)}>Cardápio</TransitionLink>
+          <button className="pill pill-ink menu-btn" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((v) => !v)}>
+            <span>{open ? "Fechar" : "Menu"}</span>
+            <span className={`menu-burger${open ? " is-open" : ""}`} aria-hidden="true"><i /><i /></span>
+          </button>
+        </nav>
+      </header>
+
+      <button id="cart-button" className="cart-fab" onClick={() => setCart(true)} aria-label={`Abrir pedido, ${count} itens`} data-cursor="pedido">
+        <BagIcon />
+        <span className="cart-count" key={count}>{count}</span>
+      </button>
+
+      <div ref={menu} id="site-menu" className="menu" style={{ visibility: "hidden" }} role="dialog" aria-modal="true" aria-label="Menu" aria-hidden={!open}>
+        <div className="menu-sun" aria-hidden="true" />
+        <nav className="menu-links" aria-label="Todas as páginas">
+          {navigation.map((item) => (
+            <TransitionLink key={item.href} href={item.href} className="menu-link" aria-current={pathname === item.href ? "page" : undefined} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
+              <span className="menu-link-mask"><span className="menu-link-text">{item.label}</span></span>
+            </TransitionLink>
+          ))}
+        </nav>
+        <div className="menu-foot">
+          <p>{brand.hours}</p>
+          <p>KOI KOI · sushi por rodadas</p>
+        </div>
+      </div>
+    </>
+  );
+}

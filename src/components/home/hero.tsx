@@ -1,0 +1,127 @@
+"use client";
+import { useRef } from "react";
+import Image from "next/image";
+import { gsap, useGSAP } from "@/lib/gsap";
+import { TransitionLink } from "@/providers/transition-provider";
+import { ArrowIcon } from "../art";
+import { onReady } from "../motion-pref";
+
+const accents = [
+  { src: "/images/sushi/gunkan-ikura.webp", alt: "Gunkan de ikura", cls: "acc-l", depth: 36 },
+  { src: "/images/sushi/hot-roll.webp", alt: "Hot roll", cls: "acc-r", depth: -32 },
+];
+
+export function Hero() {
+  const root = useRef<HTMLElement>(null);
+
+  useGSAP(() => {
+    const q = gsap.utils.selector(root);
+    const loops: gsap.core.Tween[] = [];
+
+    const startLoops = () => {
+      loops.push(
+        gsap.to(q(".hero-sun"), { scale: 1.05, duration: 3.4, repeat: -1, yoyo: true, ease: "sine.inOut" }),
+        gsap.to(q(".hero-main img"), { y: -12, rotation: 2.2, duration: 2.9, repeat: -1, yoyo: true, ease: "sine.inOut" }),
+      );
+      q(".hero-acc img").forEach((el, i) => {
+        loops.push(
+          gsap.to(el, { y: i % 2 ? 12 : -12, rotation: i % 2 ? 6 : -6, duration: 3 + i * 0.45, repeat: -1, yoyo: true, ease: "sine.inOut" }),
+        );
+      });
+    };
+
+    const intro = gsap.timeline({ paused: true, defaults: { ease: "koi" }, onComplete: startLoops });
+    intro
+      .fromTo(q(".hero-sun"), { scale: 0.25, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.15, ease: "expo.out" })
+      .fromTo(q(".hero-main img"), { y: 95, scale: 0.76, rotation: -10, opacity: 0 }, { y: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.05 }, "-=0.85")
+      .fromTo(q(".hero-acc"), { scale: 0.35, opacity: 0, y: 24 }, { scale: 1, opacity: 1, y: 0, stagger: 0.12, duration: 0.85, ease: "back.out(1.4)" }, "-=0.7")
+      .fromTo(q(".hero-foot > *"), { y: 24, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.7 }, "-=0.5");
+
+    const off = onReady(() => intro.play());
+
+    const mm = gsap.matchMedia();
+
+    // Parallax suave de mouse no desktop
+    mm.add("(pointer: fine)", () => {
+      const layers = q<HTMLElement>("[data-depth]").map((el) => ({
+        x: gsap.quickTo(el, "x", { duration: 0.9, ease: "power3.out" }),
+        y: gsap.quickTo(el, "y", { duration: 0.9, ease: "power3.out" }),
+        d: Number(el.dataset.depth),
+      }));
+      const move = (e: PointerEvent) => {
+        const nx = e.clientX / window.innerWidth - 0.5;
+        const ny = e.clientY / window.innerHeight - 0.5;
+        layers.forEach((l) => { l.x(nx * l.d); l.y(ny * l.d); });
+      };
+      window.addEventListener("pointermove", move);
+      return () => window.removeEventListener("pointermove", move);
+    });
+
+    // Scroll choreography — desktop
+    mm.add("(min-width: 961px)", () => {
+      gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: 0.65 } })
+        .to(q(".hero-word-l"), { xPercent: -16, yPercent: -10 }, 0)
+        .to(q(".hero-word-r"), { xPercent: 16, yPercent: -10 }, 0)
+        .to(q(".hero-sun-wrap"), { yPercent: 22, scale: 1.14 }, 0)
+        .to(q(".hero-main"), { yPercent: -16, rotation: 6, scale: 1.04 }, 0)
+        .to(q(".acc-l"), { yPercent: -35, rotation: -12 }, 0)
+        .to(q(".acc-r"), { yPercent: 28, rotation: 12 }, 0);
+    });
+
+    // Scroll choreography — mobile (trava no dedo com scrub: true para 120fps no iOS)
+    mm.add("(max-width: 960px)", () => {
+      gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true } })
+        .to(q(".hero-word-l"), { xPercent: -8 }, 0)
+        .to(q(".hero-word-r"), { xPercent: 8 }, 0)
+        .to(q(".hero-sun-wrap"), { yPercent: 14, scale: 1.1 }, 0)
+        .to(q(".hero-main"), { yPercent: -14, rotation: 5, scale: 1.05 }, 0)
+        .to(q(".acc-l"), { yPercent: -24, xPercent: -10, rotation: -10 }, 0)
+        .to(q(".acc-r"), { yPercent: 20, xPercent: 10, rotation: 10 }, 0);
+    });
+
+    return () => {
+      off();
+      loops.forEach((t) => t.kill());
+      mm.revert();
+    };
+  }, { scope: root });
+
+  return (
+    <section ref={root} className="hero" data-hero data-nav="light" data-theme-color="#11100E">
+      <div className="hero-stage">
+        <div className="hero-sun-wrap" data-depth="-14">
+          <div className="hero-sun" />
+        </div>
+
+        <h1 className="hero-title" aria-label="KOI KOI — sushi por rodadas">
+          <span className="hero-word hero-word-l" data-split aria-hidden="true">KOI</span>
+          <span className="hero-word hero-word-r" data-split aria-hidden="true">KOI</span>
+        </h1>
+
+        <div className="hero-main" data-depth="20">
+          <Image src="/images/sushi/nigiri-salmao.webp" alt="Nigiri de salmão" width={900} height={600} preload sizes="(max-width: 700px) 78vw, 38vw" />
+        </div>
+
+        {accents.map((a) => (
+          <div key={a.cls} className={`hero-acc ${a.cls}`} data-depth={a.depth}>
+            <Image src={a.src} alt={a.alt} width={360} height={360} sizes="(max-width: 700px) 22vw, 12vw" />
+          </div>
+        ))}
+      </div>
+
+      <div className="hero-foot">
+        <p className="hero-lead">
+          Sushi por rodadas. <span>Peixe cortado na hora, arroz morno e a mesa sempre pedindo mais uma.</span>
+        </p>
+        <div className="hero-ctas">
+          <TransitionLink href="/cardapio" className="pill pill-shu pill-big">
+            Pedir agora <ArrowIcon />
+          </TransitionLink>
+          <TransitionLink href="/rodada" className="pill pill-washi pill-big">
+            Monte sua rodada
+          </TransitionLink>
+        </div>
+      </div>
+    </section>
+  );
+}
